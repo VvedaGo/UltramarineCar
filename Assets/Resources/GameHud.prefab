@@ -1242,8 +1242,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: Game.UiController, Assembly-CSharp
+      - m_Target: {fileID: 2384119188268000666}
+        m_TargetAssemblyTypeName: Ui.LosePanel, Assembly-CSharp
         m_MethodName: MainMenu
         m_Mode: 1
         m_Arguments:
@@ -1511,8 +1511,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: UiController, Assembly-CSharp
+      - m_Target: {fileID: 2384119188268000666}
+        m_TargetAssemblyTypeName: Ui.LosePanel, Assembly-CSharp
         m_MethodName: RestartGame
         m_Mode: 1
         m_Arguments:

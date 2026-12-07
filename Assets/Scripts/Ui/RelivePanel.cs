@@ -1,74 +1,64 @@
-using System.Collections;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ui
 {
-   public class RelivePanel : MonoBehaviour
-   {
-      [SerializeField] private Image _fillAmountTime;
-      // [SerializeField] private TextMeshProUGUI _timeCount;
-      [SerializeField] private TextMeshProUGUI _coinsCount;
-      [SerializeField] private TextMeshProUGUI _timeLeftText;
-      [SerializeField] private LosePanel _losePanel;
-      [SerializeField] private GameHud _gameHud;
-      private const int TimeToRelive = 10;
-      private int _leftTime;
-      private Coroutine _timer;
-      private Tween _tween;
+    public sealed class RelivePanel : MonoBehaviour
+    {
+        public const int CoinCost = 100;
+        private const float TimeToRelive = 10f;
 
-      public void Open()
-      {
-         _leftTime = TimeToRelive;
-         _fillAmountTime.fillAmount = 1;
-         gameObject.SetActive(true);
-      }
+        [SerializeField] private Image _fillAmountTime;
+        [SerializeField] private TextMeshProUGUI _timeLeftText;
+        [SerializeField] private GameHud _gameHud;
 
-      public void Close()
-      {
-         EndTimer();
-         gameObject.SetActive(false);
-      }
+        private float _remaining;
 
-      public void StartTimer()
-      {
-         _timer = StartCoroutine(Timer());
-      }
+        public void Open()
+        {
+            _remaining = TimeToRelive;
+            gameObject.SetActive(true);
+            RefreshCountdown();
 
-      private void EndTimer()
-      {
-         if(_tween!=null)
-            _tween.Kill();
+            foreach (Button button in GetComponentsInChildren<Button>(true))
+            {
+                for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+                {
+                    if (button.onClick.GetPersistentTarget(i) == this &&
+                        button.onClick.GetPersistentMethodName(i) == nameof(WatchAdd))
+                        button.gameObject.SetActive(false);
+                }
+            }
+        }
 
-         if (_timer != null)
-         {
-            StopCoroutine(_timer);
-         }
-      }
+        public void Close() => gameObject.SetActive(false);
 
-      public void WatchAdd()
-      {
-      
-      }
+        // Legacy prefab callback retained; no ad provider is installed.
+        public void WatchAdd() { }
 
-      public void PayCoin()
-      {
-         _gameHud.Relive();
-      }
+        public void PayCoin()
+        {
+            if (_remaining > 0f && _gameHud.TryRelive())
+                Close();
+        }
 
-      private IEnumerator Timer()
-      {
-         _tween = _fillAmountTime.DOFillAmount(0, 10f).SetEase(Ease.Linear);
-         for (int i = 0; i < TimeToRelive; i++)
-         {
-            yield return new WaitForSeconds(1f);
-            _leftTime--;
-            _timeLeftText.text = $"{_leftTime}";
-         }
-         Close();
-         _losePanel.Open();
-      }
-   }
+        private void Update()
+        {
+            _remaining = Mathf.Max(0f, _remaining - Time.unscaledDeltaTime);
+            RefreshCountdown();
+
+            if (_remaining <= 0f)
+            {
+                Close();
+                _gameHud.ShowResult();
+            }
+        }
+
+        private void RefreshCountdown()
+        {
+            _fillAmountTime.fillAmount = _remaining / TimeToRelive;
+            _timeLeftText.text = Mathf.CeilToInt(_remaining).ToString();
+        }
+    }
 }

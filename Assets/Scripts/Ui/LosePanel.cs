@@ -1,55 +1,23 @@
 using Infrastructure.GameStateMachine;
 using Infrastructure.Services;
-using TMPro;
 using UnityEngine;
 
 namespace Ui
 {
-    public class LosePanel:MonoBehaviour
+    public sealed class LosePanel : MonoBehaviour
     {
-        [SerializeField] private TextMeshProUGUI _currentScore;
-        [SerializeField] private TextMeshProUGUI _bestScore;
         private SceneLoader _sceneLoader;
-        private GameStateMachine _gameStateMachine;
+        private GameStateMachine _stateMachine;
 
-        public void Initialize(SceneLoader sceneLoader,GameStateMachine gameStateMachine)
+        public void Initialize(SceneLoader sceneLoader, GameStateMachine stateMachine)
         {
             _sceneLoader = sceneLoader;
-            _gameStateMachine = gameStateMachine;
-        }
-        public void LoadBestScore(int count)
-        {
-            _bestScore.text = $"Best Score : {count}";
+            _stateMachine = stateMachine;
         }
 
-        public void LoadCurrentScore(int score)
-        {
-            _currentScore.text = $"Your Score : {score}";
-        }
-
-        public void Open()
-        {
-            gameObject.SetActive(true);
-        }
-
-        public void ReLife()
-        {
-        
-        }
-
-        public void Close()
-        {
-            gameObject.SetActive(false);
-        }
-
-        public void LookAdToReLife()
-        {
-        
-        }
-
-        public void MainMenu()
-        {
-        
-        }
+        public void Open() => gameObject.SetActive(true);
+        public void Close() => gameObject.SetActive(false);
+        public void RestartGame() => _sceneLoader.Load("GameScene", _stateMachine.Enter<GameLoadInfoState>, reload: true);
+        public void MainMenu() => _sceneLoader.Load("MenuScene", _stateMachine.Enter<LoadInfoState>);
     }
 }

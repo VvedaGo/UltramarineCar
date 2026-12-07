@@ -2,17 +2,11 @@ using UnityEngine;
 
 namespace Game.Car
 {
-    public class CarMover : MonoBehaviour
+    public sealed class CarMover : MonoBehaviour
     {
-        public float moveSpeed = 2f;
+        [SerializeField, Min(0f)] private float moveSpeed = 2f;
 
-        private void Update()
-        {
-        
-            Vector3 forwardDirection = transform.TransformDirection(Vector3.forward);
-            transform.position += forwardDirection * moveSpeed * Time.deltaTime;
-    
-      
-        }
+        private void FixedUpdate() =>
+            transform.position += transform.forward * (moveSpeed * Time.fixedDeltaTime);
     }
 }

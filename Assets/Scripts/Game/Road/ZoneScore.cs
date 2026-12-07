@@ -2,18 +2,17 @@ using UnityEngine;
 
 namespace Game.Road
 {
-    public class ZoneScore : MonoBehaviour
+    public sealed class ZoneScore : MonoBehaviour
     {
-        // Start is called before the first frame update
-        void Start()
-        {
-        
-        }
+        private bool _visited;
 
-        // Update is called once per frame
-        void Update()
+        public bool TryVisit()
         {
-        
+            if (_visited)
+                return false;
+
+            _visited = true;
+            return true;
         }
     }
 }

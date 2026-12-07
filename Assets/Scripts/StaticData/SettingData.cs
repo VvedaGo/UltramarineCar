@@ -1,5 +1,8 @@
+using System;
+
 namespace StaticData
 {
+    [Serializable]
     public class SettingData
     {
         public float MusicVolume;
@@ -7,8 +10,8 @@ namespace StaticData
 
         public SettingData()
         {
-            MusicVolume = 100;
-            SoundVolume = 100;
+            MusicVolume = 1f;
+            SoundVolume = 1f;
         }
     }
 }

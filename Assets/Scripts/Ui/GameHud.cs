@@ -7,54 +7,93 @@ using UnityEngine;
 
 namespace Ui
 {
-   public class GameHud : MonoBehaviour
-   {
-      [SerializeField] private LosePanel _losePanel;
-      [SerializeField] private RelivePanel _relivePanel;
-      [SerializeField] private TextMeshProUGUI _coinCount;
-      [SerializeField] private TextMeshProUGUI _scoreCount;
-   
-      private SceneLoader _sceneLoader;
-      private WorldData _worldData;
-      private GameStateMachine _gameStateMachine;
-      private Car _car;
+    public sealed class GameHud : MonoBehaviour
+    {
+        [SerializeField] private LosePanel _losePanel;
+        [SerializeField] private RelivePanel _relivePanel;
+        [SerializeField] private TextMeshProUGUI _coinCount;
+        [SerializeField] private TextMeshProUGUI _scoreCount;
 
-      public void Initialize(GameStateMachine gameStateMachine,SceneLoader sceneLoader,WorldData worldData,Car car)
-      {
-         _gameStateMachine = gameStateMachine;
-         _sceneLoader = sceneLoader;
-         _worldData = worldData;
-         _losePanel.Initialize(_sceneLoader,_gameStateMachine);
-         
-         UpdateCoinsCount(_worldData.PlayerProgress.CountCoins);
+        private PlayerProgress _progress;
+        private ISaveLoadService _save;
+        private Car _car;
+        private int _runCoins;
+        private int _score;
+        private bool _usedRelive;
 
-         _car = car;
-         _car.ScoreChanged += UpdateCoinsCount;
-         _car.CoinsChanged += UpdateScore;
-         _car.Lose += Lose;
-      }
+        public void Initialize(GameStateMachine stateMachine, SceneLoader sceneLoader, WorldData worldData, Car car, ISaveLoadService save)
+        {
+            _progress = worldData.PlayerProgress;
+            _save = save;
+            _car = car;
+            _losePanel.Initialize(sceneLoader, stateMachine);
+            _relivePanel.Close();
+            _losePanel.Close();
+            DisplayCoins();
+            UpdateScore(0);
+            _car.ScoreChanged += UpdateScore;
+            _car.CoinsChanged += UpdateCoins;
+            _car.Lose += HandleCrash;
+        }
 
-      private void UpdateCoinsCount(int count)
-      {
-         _coinCount.text = $"Coins : {count}";
-      }
-      private void UpdateScore(int score)
-      {
-         _scoreCount.text = $"Score : {score}";
-      }
+        private void OnDestroy()
+        {
+            if (_car == null)
+                return;
 
-      private void Lose()
-      {
-         _relivePanel.Open();
-         _relivePanel.StartTimer();
-      }
+            _car.ScoreChanged -= UpdateScore;
+            _car.CoinsChanged -= UpdateCoins;
+            _car.Lose -= HandleCrash;
+        }
 
-      public void Relive()
-      {
-         _car.Relive();
-      }
-   
+        private void UpdateCoins(int total)
+        {
+            _progress.AddCoins(total - _runCoins);
+            _runCoins = total;
+            _save.Save();
+            DisplayCoins();
+        }
 
-   
-   }
+        private void DisplayCoins() => _coinCount.text = $"Coins : {_progress.CountCoins}";
+
+        private void UpdateScore(int score)
+        {
+            _score = score;
+            _scoreCount.text = $"Score : {score}";
+        }
+
+        private void HandleCrash()
+        {
+            _progress.RecordScore(_score);
+            _save.Save();
+
+            if (!_usedRelive && _progress.CountCoins >= RelivePanel.CoinCost)
+                _relivePanel.Open();
+            else
+                ShowResult();
+        }
+
+        public bool TryRelive()
+        {
+            if (_usedRelive || !_progress.TrySpendCoins(RelivePanel.CoinCost))
+                return false;
+
+            if (!_car.Relive())
+            {
+                _progress.AddCoins(RelivePanel.CoinCost);
+                return false;
+            }
+
+            _usedRelive = true;
+            _save.Save();
+            DisplayCoins();
+            return true;
+        }
+
+        public void ShowResult()
+        {
+            _scoreCount.text = $"Score : {_score} | Best : {_progress.MaxScore}";
+            _losePanel.Open();
+        }
+    }
 }
