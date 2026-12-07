@@ -2,38 +2,24 @@ using System.Collections.Generic;
 using Game.Road;
 using Infrastructure.Services;
 using UnityEngine;
-using Random = UnityEngine.Random;
 
 namespace Game
 {
     public class WayBuilder 
     {
-        /*[SerializeField] private BaseTile _startTile;
-        [SerializeField] private BaseTile[] _tile;
-        [SerializeField]*/
-        private Car.Car _car;
+        private readonly Car.Car _car;
         private readonly Vector3 _sizeTile = new Vector3(80, 0, 80);
         private readonly Vector3 _sizeFirstTile = new Vector3(80, 0, 10);
        
         private Vector3 _currentDirection = new Vector3(0, 0, -1);
         private Vector3 _currentPositionTile = new Vector3(0, 0, 0);
         
-        private List<Vector2Int> _directionsTiles;
         private BaseTile _lastTile;
-        private Queue<BaseTile> _tileOnMap;
-        private GameFactory _gameFactory;
+        private readonly Queue<BaseTile> _tileOnMap;
+        private readonly GameFactory _gameFactory;
         
         private bool _first = false;
 
-
-        /*private void Start()
-        {
-            _tileOnMap = new Queue<BaseTile>();
-            _tileOnMap.Enqueue(_startTile);
-            _lastTile = _startTile;
-            SpawnNextTile();
-            SpawnNextTile();
-        }*/
 
         public WayBuilder(GameFactory gameFactory, Car.Car car)
         {
@@ -46,10 +32,9 @@ namespace Game
         public void SpawnStartTile()
         {
             var tile= _gameFactory.SpawnStartTile();
-//            Debug.Log(tile.transform.position);
             tile.transform.position=Vector3.zero;
-            var baseTile = tile as StartBaseTile;
-            _car.transform.position = baseTile.SpawnPosition.position;
+
+            _car.transform.position = tile.SpawnPosition.position;
             AddNewTile(tile);
         }
 
@@ -63,12 +48,9 @@ namespace Game
         public void EndTile()
         {
             if (_first)
-            {
                 SpawnNextTile(NextTilePosition());
-            }
 
-            if (!_first)
-                _first = true;
+            _first = true;
         }
 
         private Vector3 StartNextPosition()
@@ -78,7 +60,6 @@ namespace Game
         }
         private void SpawnNextTile(Vector3 position)
         {
-//            Debug.Log(position);
             BaseTile nextTile = GetNextTile();
             nextTile.transform.position = position;
             RotateNextTile(nextTile);
@@ -103,10 +84,9 @@ namespace Game
 
         private void RotateNextTile(BaseTile tile)
         {
-            while (tile.Start.SideTile != _lastTile.Finish.SideTile.GetInvertSide())
-            {
-                tile.RotateTile(new Vector3(0, 90, 0));
-            }
+            Enums.SideTile entrance = _lastTile.Finish.SideTile.GetInvertSide();
+            for (int quarterTurns = 0; quarterTurns < 4 && tile.Start.SideTile != entrance; quarterTurns++)
+                tile.RotateTile(new Vector3(0f, 90f, 0f));
         }
 
         private Vector3 NextTilePosition() =>
@@ -134,11 +114,6 @@ namespace Game
             return courdinateToMove * bias;
         }
 
-        private BaseTile GetNextTile()
-        {
-             return  _gameFactory.SpawnRandomTile();
-            /*var til = Object.Instantiate(_tile[Random.Range(0, _tile.Length)]);
-            return til;*/
-        }
+        private BaseTile GetNextTile() => _gameFactory.SpawnRandomTile();
     }
 }

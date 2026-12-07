@@ -5,30 +5,43 @@ using UnityEngine.SceneManagement;
 
 namespace Infrastructure.Services
 {
-    public class SceneLoader:IService
+    public sealed class SceneLoader : IService
     {
         private readonly ICoroutineRunner _coroutineRunner;
+        private bool _loading;
 
-        public SceneLoader(ICoroutineRunner coroutineRunner) => 
-            _coroutineRunner = coroutineRunner;
+        public SceneLoader(ICoroutineRunner coroutineRunner) => _coroutineRunner = coroutineRunner;
 
-        public void Load(string name, Action onLoaded = null) =>
-            _coroutineRunner.StartCoroutine(LoadScene(name, onLoaded));
-
-        private IEnumerator LoadScene(string nextScene, Action onLoaded = null)
+        public void Load(string name, Action onLoaded = null, bool reload = false)
         {
-            if (SceneManager.GetActiveScene().name == nextScene)
+            if (_loading)
+                return;
+
+            if (!reload && SceneManager.GetActiveScene().name == name)
             {
                 onLoaded?.Invoke();
-                yield break;
+                return;
             }
-      
-            AsyncOperation waitNextScene = SceneManager.LoadSceneAsync(nextScene);
 
-            while (!waitNextScene.isDone)
-                yield return null;
-      
-            onLoaded?.Invoke();
+            if (!Application.CanStreamedLevelBeLoaded(name))
+            {
+                Debug.LogError($"Scene '{name}' is not in Build Settings.");
+                return;
+            }
+
+            _loading = true;
+            _coroutineRunner.StartCoroutine(LoadScene(name, onLoaded));
+        }
+
+        private IEnumerator LoadScene(string name, Action onLoaded)
+        {
+            AsyncOperation operation = SceneManager.LoadSceneAsync(name);
+            if (operation != null)
+                yield return operation;
+
+            _loading = false;
+            if (operation != null)
+                onLoaded?.Invoke();
         }
     }
 }

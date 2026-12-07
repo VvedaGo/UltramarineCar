@@ -5,49 +5,41 @@ using UnityEngine;
 
 namespace Game.Car
 {
-   public class RoadDetector : MonoBehaviour
-   {
-      public Action FromRoad;
+    public sealed class RoadDetector : MonoBehaviour
+    {
+        private readonly HashSet<Collider> _contacts = new HashSet<Collider>();
+        private bool _hadContact;
 
-      private List<Collider> _colliders;
+        public event Action FromRoad;
 
-      private void Awake()
-      {
-         _colliders=new List<Collider>();
-      }
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!other.TryGetComponent<ZoneDirectionSetter>(out _))
+                return;
 
-      private void OnTriggerEnter(Collider other)
-      {
-         if(other.TryGetComponent(out ZoneDirectionSetter zoneDirectionSetter))
-         {
-        
-            if (!_colliders.Contains(other))
-            {
-               _colliders.Add(other);
-            }
-         }
-      }
+            _contacts.Add(other);
+            _hadContact = true;
+        }
 
-      private void OnTriggerExit(Collider other)
-      {
-         if(other.TryGetComponent(out ZoneDirectionSetter zoneDirectionSetter))
-         {
-            if (_colliders.Contains(other))
-            {
-               _colliders.Remove(other);
-            }
+        private void OnTriggerExit(Collider other) => _contacts.Remove(other);
 
-            CheckColliders();
-         }
-      }
+        private void FixedUpdate()
+        {
+            if (!_hadContact)
+                return;
 
-      private void CheckColliders()
-      {
-         if (_colliders.Count == 0)
-         {
-            Debug.Log("crash");
+            _contacts.RemoveWhere(contact => contact == null || !contact.enabled);
+            if (_contacts.Count != 0)
+                return;
+
+            _hadContact = false;
             FromRoad?.Invoke();
-         }
-      }
-   }
+        }
+
+        public void ResetContact()
+        {
+            _contacts.Clear();
+            _hadContact = false;
+        }
+    }
 }

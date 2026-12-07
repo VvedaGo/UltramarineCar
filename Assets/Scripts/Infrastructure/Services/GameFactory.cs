@@ -21,7 +21,7 @@ namespace Infrastructure.Services
             return Object.Instantiate(_assetProvider.GetCar());
         }
 
-        public BaseTile SpawnStartTile()
+        public StartBaseTile SpawnStartTile()
         {
             return Object.Instantiate(_assetProvider.GetStartTile());
         }

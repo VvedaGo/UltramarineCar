@@ -14,8 +14,8 @@ namespace Infrastructure.GameStateMachine
             _gameStatesDictionary=new Dictionary<Type, IGameState>
             {
                 [typeof(BootstrapState)]=new BootstrapState(this,allServices,coroutineRunner),
-                [typeof(LoadInfoState)]=new LoadInfoState(this,allServices.Single<SceneLoader>(),allServices.Single<UiGameFactory>(),allServices.Single<WorldData>()),
-                [typeof(GameLoadInfoState)]=new GameLoadInfoState(this,allServices.Single<GameFactory>(),allServices.Single<UiGameFactory>(),allServices.Single<WorldData>(),allServices.Single<SceneLoader>()),
+                [typeof(LoadInfoState)]=new LoadInfoState(this,allServices.Single<SceneLoader>(),allServices.Single<UiGameFactory>(),allServices.Single<WorldData>(),allServices.Single<ISaveLoadService>()),
+                [typeof(GameLoadInfoState)]=new GameLoadInfoState(this,allServices.Single<GameFactory>(),allServices.Single<UiGameFactory>(),allServices.Single<WorldData>(),allServices.Single<SceneLoader>(),allServices.Single<ISaveLoadService>()),
                 [typeof(GameLoopState)]=new GameLoopState(this)
             };
         }

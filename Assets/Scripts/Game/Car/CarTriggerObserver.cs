@@ -4,43 +4,43 @@ using UnityEngine;
 
 namespace Game.Car
 {
-    public class CarTriggerObserver : MonoBehaviour
+    public sealed class CarTriggerObserver : MonoBehaviour
     {
-        public Action Crash;
-        public Action<Enums.DirectionRotate> SetNewDirection;
-        public Action<int> OnScoreUp;
-        public Action<int> OnCoinUp;
-        public Action EnterOnCentre;
+        public event Action Crash;
+        public event Action<Enums.DirectionRotate> SetNewDirection;
+        public event Action<int> OnScoreUp;
+        public event Action<int> OnCoinUp;
+        public event Action EnterOnCentre;
+
         private void OnCollisionEnter(Collision other)
         {
-            if (other.transform.TryGetComponent(out Baricade baricade))
-            {
-                baricade.DisableCollider();
-                Crash?.Invoke();
-            }
+            if (!enabled || !other.transform.TryGetComponent(out Baricade barricade))
+                return;
+
+            HitBarricade(barricade);
         }
 
         private void OnTriggerEnter(Collider other)
         {
-       
-            if (other.transform.TryGetComponent(out ZoneDirectionSetter zoneDirectionSetter))
-            {
-                SetNewDirection?.Invoke(zoneDirectionSetter.GetRotation);
-            }
-            else if (other.transform.TryGetComponent(out ZoneScore zoneScore))
-            {
+            if (!enabled)
+                return;
+
+            if (other.TryGetComponent(out Baricade barricade))
+                HitBarricade(barricade);
+            else if (other.TryGetComponent(out ZoneDirectionSetter direction))
+                SetNewDirection?.Invoke(direction.GetRotation);
+            else if (other.TryGetComponent(out ZoneScore score) && score.TryVisit())
                 OnScoreUp?.Invoke(1);
-            }
-            else if (other.transform.TryGetComponent(out CentreTile centre))
-            {
+            else if (other.TryGetComponent(out CentreTile centre) && centre.TryVisit())
                 EnterOnCentre?.Invoke();
-            }
-            else if (other.transform.TryGetComponent(out Coin coin))
-            {
-                Debug.Log("Coin pickup");
-                coin.PickUp();
+            else if (other.TryGetComponent(out Coin coin) && coin.TryPickUp())
                 OnCoinUp?.Invoke(1);
-            }
+        }
+
+        private void HitBarricade(Baricade barricade)
+        {
+            if (barricade.TryHit())
+                Crash?.Invoke();
         }
     }
 }

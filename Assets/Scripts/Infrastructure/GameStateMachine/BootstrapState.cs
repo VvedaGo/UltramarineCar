@@ -18,11 +18,12 @@ namespace Infrastructure.GameStateMachine
             _allServices.RegisterSingle<UiGameFactory>(new UiGameFactory(_allServices.Single<AssetProvider>(),_allServices.Single<SceneLoader>()));
             _allServices.RegisterSingle<GameFactory>(new GameFactory(_allServices.Single<AssetProvider>()));
             _allServices.RegisterSingle<WorldData>(new WorldData());
-            _allServices.RegisterSingle<SaveLoadService>(new SaveLoadService(_allServices.Single<WorldData>()));
+            _allServices.RegisterSingle<ISaveLoadService>(new SaveLoadService(_allServices.Single<WorldData>()));
            
         }
         public void Enter()
         {
+            _allServices.Single<ISaveLoadService>().Load();
             _allServices.Single<SceneLoader>().Load("MenuScene", LoadSceneMenu);
         }
 

@@ -2,11 +2,26 @@ using UnityEngine;
 
 namespace Game.Road
 {
-    public class Baricade : MonoBehaviour
+    [RequireComponent(typeof(Collider))]
+    public sealed class Baricade : MonoBehaviour
     {
-        public void DisableCollider()
+        private Collider _collider;
+        private bool _consumed;
+
+        private void Awake()
         {
-            GetComponent<Collider>().isTrigger = true;
+            _collider = GetComponent<Collider>();
+            _collider.isTrigger = true;
+        }
+
+        public bool TryHit()
+        {
+            if (_consumed)
+                return false;
+
+            _consumed = true;
+            _collider.enabled = false;
+            return true;
         }
     }
 }

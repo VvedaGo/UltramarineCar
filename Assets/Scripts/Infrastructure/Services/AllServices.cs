@@ -1,16 +1,16 @@
+using System;
+using System.Collections.Generic;
+
 namespace Infrastructure.Services
 {
-    public class AllServices
+    public sealed class AllServices
     {
+        private readonly Dictionary<Type, IService> _services = new Dictionary<Type, IService>();
+
         public void RegisterSingle<TService>(TService implementation) where TService : IService =>
-            Implementation<TService>.ServiceInstance = implementation;
+            _services.Add(typeof(TService), implementation);
 
         public TService Single<TService>() where TService : IService =>
-            Implementation<TService>.ServiceInstance;
-
-        private class Implementation<TService> where TService : IService
-        {
-            public static TService ServiceInstance;
-        }
+            (TService)_services[typeof(TService)];
     }
 }

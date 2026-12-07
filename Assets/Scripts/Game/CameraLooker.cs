@@ -5,47 +5,52 @@ using static Enums;
 
 namespace Game
 {
-    public class CameraLooker : MonoBehaviour
+    public sealed class CameraLooker : MonoBehaviour
     {
+        private const float Angle = 60f;
+        private const float Duration = 5f;
+
         [SerializeField] private Vector3 _biasToLook;
+        [SerializeField] private Transform cameraTransform;
+
         private Transform _target;
-        [SerializeField] Transform cameraTransform;
-
-        [SerializeField] private CarTriggerObserver _carTriggerObserver;
-
-        float targetAngle = 0;
-
-        Transform myCar;
+        private CarTriggerObserver _observer;
+        private Tween _rotation;
 
         public void SetTarget(Transform target, Car.Car car)
         {
-            myCar = car.transform;
-
-            _carTriggerObserver = GameObject.FindObjectOfType<CarTriggerObserver>();
-
-            _carTriggerObserver.SetNewDirection += SetDirectionRotate;
-
+            Unbind();
             _target = target;
+            _observer = car.TriggerObserver;
+            _observer.SetNewDirection += SetDirectionRotate;
+        }
+
+        private void OnDestroy() => Unbind();
+
+        private void Unbind()
+        {
+            _rotation?.Kill();
+            if (_observer != null)
+                _observer.SetNewDirection -= SetDirectionRotate;
         }
 
         private void LateUpdate()
         {
-            if (_target != null)
-            {
-                transform.position = _target.position;
+            if (_target == null)
+                return;
 
+            transform.position = _target.position;
+            if (cameraTransform != null)
                 cameraTransform.localPosition = _biasToLook;
-            }
         }
 
-        public void SetDirectionRotate(DirectionRotate directionRotate)
+        private void SetDirectionRotate(DirectionRotate direction)
         {
-            if (directionRotate == DirectionRotate.Left)
-                targetAngle = myCar.eulerAngles.y + 60;
-            else if (directionRotate == DirectionRotate.Right)
-                targetAngle = myCar.eulerAngles.y + -60; ;
+            if (_target == null || direction == DirectionRotate.None)
+                return;
 
-            transform.DORotate(new Vector3(0, targetAngle, 0), 5);
+            _rotation?.Kill();
+            _rotation = transform.DORotate(new Vector3(0f, _target.eulerAngles.y + Angle * (int)direction, 0f), Duration);
         }
     }
 }

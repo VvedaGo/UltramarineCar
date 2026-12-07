@@ -1,43 +1,38 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using DG.Tweening;
-using UnityEditor.Tilemaps;
 using UnityEngine;
 
 namespace Game
 {
-    public class Coin:MonoBehaviour
+    public sealed class Coin : MonoBehaviour
     {
-        private const float DurationPickUpAnimation = 0.7f;
+        private const float SpinDuration = 5f;
+        private const float PickupDuration = 0.7f;
+        private const float PickupRise = 13f;
 
-        private void Start()
+        private Tween _animation;
+        private bool _pickedUp;
+
+        private void OnEnable()
         {
-            RotateCoin();
+            if (_pickedUp)
+                return;
+
+            _animation = transform.DORotate(new Vector3(0f, 360f, 0f), SpinDuration, RotateMode.LocalAxisAdd)
+                .SetEase(Ease.Linear).SetLoops(-1);
         }
 
-        private void RotateCoin()
-        {
-            StartCoroutine(Rotating());
-        }
+        private void OnDisable() => _animation?.Kill();
 
-        private IEnumerator Rotating()
+        public bool TryPickUp()
         {
-            while (gameObject.activeSelf)
-            {
-                transform.DORotate(transform.eulerAngles + new Vector3(0, 180, 0), 2.5f).SetEase(Ease.Linear);
-                yield return new WaitForSeconds(2.5f);
-            }
-        }
+            if (_pickedUp)
+                return false;
 
-        public void PickUp()
-        {
-            transform.DOMove(transform.position + new Vector3(0, 13, 0), DurationPickUpAnimation).SetEase(Ease.Linear).OnComplete(DestroyObject);
-        }
-
-        private void DestroyObject()
-        {
-            Destroy(gameObject);
+            _pickedUp = true;
+            _animation?.Kill();
+            _animation = transform.DOMoveY(transform.position.y + PickupRise, PickupDuration)
+                .SetEase(Ease.Linear).OnComplete(() => Destroy(gameObject));
+            return true;
         }
     }
 }
